@@ -5,9 +5,9 @@
 <h1 align="center">OGD-PS2</h1>
 <p align="center"><b>PlayStation 2 games. Native PC programs. Physical discs.</b></p>
 
-**Open Game Disc** is an open, offline-first format for distributing native games on physical media and disc images. OGD-PS2 is its first experimental recompilation adapter, based on [PS2 Native Recomp](https://github.com/exoteric33/ps2-native-recomp).
+**Open Game Disc** is an open, offline-first format for distributing native games on physical media and disc images, with independent developers, homebrew creators and original games at its heart. OGD-PS2 is its first experimental recompilation adapter, based on [PS2 Native Recomp](https://github.com/exoteric33/ps2-native-recomp).
 
-Our goal is simple: recompile a PS2 game you own, export an `.ogd` image, burn it to a DVD, and play it on a compatible computer.
+OGD aims to give indie and homebrew developers a straightforward way to publish their own games on physical media. This PS2 adapter also explores personal game preservation: recompile a game from your own lawful dump, export an `.ogd` image, burn it to a DVD, and play it on a compatible computer. General-purpose native game packaging is a future goal, independent of PS2 recompilation.
 
 ## Personal use and game ownership
 
