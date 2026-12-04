@@ -12,6 +12,26 @@ import subprocess
 import tempfile
 
 DVD_BYTES = 4_700_000_000
+PC_TYPES = {
+    "default": {"label": "Default", "architecture": "x86_64",
+                "status": "upstream", "graphics": "Vulkan"},
+    "imac5-1": {"label": "Apple iMac (20-inch, Late 2006) — iMac5,1",
+                "architecture": "x86_64", "cpu": "Core 2 Duo",
+                "compiler_target": "core2", "gpu": "ATI Radeon X1600",
+                "graphics": "OpenGL 2.1 (planned)", "os": "Q4OS Linux",
+                "status": "planned"},
+}
+
+
+def select_pc():
+    print("PC type:")
+    for n, profile in enumerate(PC_TYPES.values(), 1):
+        print(f"  {n}. {profile['label']}")
+    choice = input("Select PC type [1]: ").strip() or "1"
+    if choice not in ("1", "2"):
+        raise ValueError("Select 1 or 2")
+    return tuple(PC_TYPES)[int(choice) - 1]
+
 
 
 def game_id(value):
@@ -41,6 +61,9 @@ def read_manifest(root):
 
 
 def build(args):
+    target = args.pc_type or (select_pc() if args.choose_pc else 'default')
+    if PC_TYPES[target]['status'] != 'upstream':
+        raise ValueError('iMac5,1 target selected: legacy renderer and CPU build are not implemented yet; no image created')
     gid = game_id(args.id)
     if not args.title.strip():
         raise ValueError("Title cannot be empty")
@@ -68,7 +91,7 @@ def build(args):
         shutil.copyfile(disc, root / "data/disc.iso")
         manifest = {"format": "OGD", "version": "0.1", "id": gid,
                     "title": args.title, "adapter": "ps2-native-recomp",
-                    "disc": "data/disc.iso",
+                    "disc": "data/disc.iso", "pc_type": target,
                     "builds": [{"os": "linux", "architecture": "x86_64",
                                 "entrypoint": "bin/ps2run", "args": []}]}
         (root / "game.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -127,6 +150,10 @@ def main():
     b.add_argument("--disc", type=Path, required=True)
     b.add_argument("--output", type=Path, required=True)
     b.add_argument("--allow-large", action="store_true")
+    target = b.add_mutually_exclusive_group()
+    target.add_argument("--pc-type", choices=tuple(PC_TYPES))
+    target.add_argument("--choose-pc", action="store_true", help="show interactive PC type menu")
+    sub.add_parser("pc-types", help="list target PC profiles")
     for name in ("inspect", "play"):
         p = sub.add_parser(name)
         p.add_argument("root", type=Path)
@@ -134,7 +161,9 @@ def main():
             p.add_argument("--yes", action="store_true", help="explicitly trust and execute this disc")
     args = parser.parse_args()
     try:
-        if args.command == "build":
+        if args.command == "pc-types":
+            print(json.dumps(PC_TYPES, indent=2))
+        elif args.command == "build":
             build(args)
         elif args.command == "inspect":
             print(json.dumps(read_manifest(args.root), indent=2))
