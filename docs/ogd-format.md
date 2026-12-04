@@ -1,6 +1,6 @@
 # Open Game Disc 0.1 — draft
 
-OGD is a media-independent convention for distributing native games offline.
+OGD is a media-independent convention for distributing native games offline. Its primary intended publishing use is original indie and homebrew games, including freely licensed games and other content the publisher has the right to distribute. Console recompilation is an optional adapter, not a requirement of the format; personal preservation using lawful user-supplied dumps is distinct from public game distribution.
 Version 0.1 targets Linux x86-64 on mounted read-only media. Other platforms
 and bootable media are future work.
 
