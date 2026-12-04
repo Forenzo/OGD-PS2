@@ -9,6 +9,16 @@
 
 Our goal is simple: recompile a PS2 game you own, export an `.ogd` image, burn it to a DVD, and play it on a compatible computer.
 
+## Personal use and game ownership
+
+OGD-PS2 is intended for personal use with your own lawfully obtained PS2 discs and personally made dumps, where permitted by applicable law. No copyrighted third-party game media is included: the project supplies tools, not game ISOs, ROMs, proprietary BIOS images, game assets or precompiled commercial games. Do not upload or redistribute generated game discs containing copyrighted material without the necessary rights. The software licences do not grant rights to third-party game content.
+
+## Portable playback
+
+OGD aims to support installation-free, offline playback from physical media on compatible Windows and Linux PCs, with bundled launchers and shared game data. Play should run directly from the disc; local installation and optional asset caching must be separate, explicit choices. Saves, settings and necessary runtime data may be written to user-accessible storage.
+
+Normal playback should not require administrator privileges or system-wide installation, provided the host already permits execution and meets the runtime requirements. OGD is not intended to bypass application allowlists, removable-media restrictions, workplace policies or other security controls. Use only on computers where you have permission to run the software. Windows OGD packaging and AutoPlay remain planned; the current prototype exports Linux x86-64 images only.
+
 ## Status
 
 **Early development — not a finished player or a compatibility guarantee.** The inherited recompiler still emulates much of the PS2 hardware, uses Vulkan on Linux, and is not yet validated on legacy graphics hardware.
@@ -20,6 +30,8 @@ Our goal is simple: recompile a PS2 game you own, export an `.ogd` image, burn i
 - [ ] Core 2 Duo / Radeon X1600 runtime support
 - [ ] Physical DVD and read-only runtime validation
 - [ ] Integrated burning
+- [ ] Windows packaging and cross-platform discs
+- [ ] Optional local installation and adaptive cache
 - [ ] Optional independently bootable discs
 
 Our first legacy reference machine is a 2006 Intel iMac running Q4OS. Modern Linux is the initial runtime test target; other operating systems and architectures are future goals.
