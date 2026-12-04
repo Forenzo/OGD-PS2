@@ -44,3 +44,14 @@ New OGD-PS2 images include a root-level executable `Play` launcher, the bundled 
 If the disc does not mount, mount it using the desktop file manager or the distribution's normal removable-media tools. If execution fails, check the mount options (for example, `findmnt -T /path/to/disc`). Optical media are read-only: executable permissions are set by the creator, not by chmod after burning. If mounted noexec, use an administrator-approved executable mount for that trusted disc, or copy its contents to a local directory where execution is permitted and enable the launcher and runner with `chmod +x Play bin/ps2run`. Do not change global removable-media security policy. Do not run games as root.
 
 The optional manifest field `launcher` identifies the bundled entry point. A graphical launcher and automatic disc detection are future features. Bundled launcher playback has not yet been tested on physical media.
+
+## Personal use and game ownership
+
+OGD-PS2 is intended for personal use with your own lawfully obtained PS2 discs and personally made dumps, where permitted by applicable law. No copyrighted third-party game media is included: the project supplies tools, not game ISOs, ROMs, proprietary BIOS images, game assets or precompiled commercial games. Do not upload or redistribute generated game discs containing copyrighted material without the necessary rights. The software licences do not grant rights to third-party game content.
+
+## Portable playback
+
+OGD aims to support installation-free, offline playback from physical media on compatible Windows and Linux PCs, with bundled launchers and shared game data. Play should run directly from the disc; local installation and optional asset caching must be separate, explicit choices. Saves, settings and necessary runtime data may be written to user-accessible storage.
+
+Normal playback should not require administrator privileges or system-wide installation, provided the host already permits execution and meets the runtime requirements. OGD is not intended to bypass application allowlists, removable-media restrictions, workplace policies or other security controls. Use only on computers where you have permission to run the software. Windows OGD packaging and AutoPlay remain planned; the current prototype exports Linux x86-64 images only.
+
