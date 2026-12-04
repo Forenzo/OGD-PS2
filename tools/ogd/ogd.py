@@ -19,7 +19,10 @@ PC_TYPES = {
                 "architecture": "x86_64", "cpu": "Core 2 Duo",
                 "compiler_target": "core2", "gpu": "ATI Radeon X1600",
                 "graphics": "OpenGL 2.1 (planned)", "os": "Q4OS Linux",
-                "status": "planned"},
+                "status": "planned",
+                "recommended_video_defaults": {"resolution_scale": 1,
+                    "enhancements": "original"},
+                "video_settings_policy": "user-configurable; renderer capabilities only"},
 }
 
 
