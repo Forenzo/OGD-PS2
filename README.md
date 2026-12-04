@@ -55,3 +55,7 @@ The player asks before executing disc code. Saves and runtime data are directed 
 Original OGD software additions are licensed under [zlib](LICENSE-OGD). Inherited code retains its [MIT licence](LICENSE) and original copyright notices. Third-party components retain their respective licences.
 
 Thanks to exoteric33, Samir Nuri and all upstream contributors. This is an independent fork, not an official PlayStation product. No commercial games are distributed here.
+
+## PC type profiles
+
+Use `python3 tools/ogd/ogd.py pc-types` to list profiles, or append `--choose-pc` to the build command for an interactive menu. `--pc-type default` preserves the upstream build requirements. `--pc-type imac5-1` selects Apple iMac (20-inch, Late 2006), Core 2 Duo, Radeon X1600 and Q4OS. The latter is a reserved target: the exporter refuses to create a falsely labelled legacy image until the CPU build and graphics backend are implemented. The optional manifest field `pc_type` records the selected build profile; absent means default. It is not a compatibility guarantee.
