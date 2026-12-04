@@ -94,11 +94,17 @@ def build(args):
         shutil.copyfile(disc, root / "data/disc.iso")
         manifest = {"format": "OGD", "version": "0.1", "id": gid,
                     "title": args.title, "adapter": "ps2-native-recomp",
-                    "disc": "data/disc.iso", "pc_type": target,
+                    "disc": "data/disc.iso", "pc_type": target, "launcher": "Play",
                     "builds": [{"os": "linux", "architecture": "x86_64",
                                 "entrypoint": "bin/ps2run", "args": []}]}
         (root / "game.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         repo = Path(__file__).resolve().parents[2]
+        # Bundle the same player implementation so no OGD installation is needed.
+        shutil.copyfile(Path(__file__).resolve(), root / "ogd.py")
+        launcher = root / "Play"
+        launcher.write_text('#!/bin/sh\nset -eu\nROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)\nexec python3 "$ROOT/ogd.py" play "$ROOT" --yes\n', encoding="utf-8")
+        launcher.chmod(0o755)
+        shutil.copyfile(repo / "branding/ogd-animated.svg", root / "ogd.svg")
         for name in ("LICENSE", "LICENSE-OGD"):
             shutil.copyfile(repo / name, root / name)
         cmd = ["xorriso", "-as", "mkisofs", "-R", "-iso-level", "3",
