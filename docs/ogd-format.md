@@ -30,3 +30,7 @@ No elevated privileges should be required for gameplay.
 Single-layer DVD capacity is approximately 4.7 billion bytes; large games
 plus runtime may require larger media. Game content is supplied by the
 user; the project does not distribute commercial game images.
+
+## PC type profiles
+
+Use `python3 tools/ogd/ogd.py pc-types` to list profiles, or append `--choose-pc` to the build command for an interactive menu. `--pc-type default` preserves the upstream build requirements. `--pc-type imac5-1` selects Apple iMac (20-inch, Late 2006), Core 2 Duo, Radeon X1600 and Q4OS. The latter is a reserved target: the exporter refuses to create a falsely labelled legacy image until the CPU build and graphics backend are implemented. The optional manifest field `pc_type` records the selected build profile; absent means default. It is not a compatibility guarantee.
