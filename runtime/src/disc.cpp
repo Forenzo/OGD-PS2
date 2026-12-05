@@ -4,6 +4,8 @@
 #include "ps2/os.hpp"
 #include "disc_folder.hpp"
 #include "load_stats.hpp"
+#include "ogd_zso.hpp"
+#include <memory>
 
 #include <algorithm>
 #include <cctype>
@@ -130,6 +132,24 @@ bool open(const std::string &path) {
         std::fclose(file);
         return false;
     }
+    unsigned char magic[4]{};
+    std::rewind(file);
+    const bool zso = std::fread(magic, 1, 4, file) == 4 && std::memcmp(magic, "ZISO", 4) == 0;
+    if (zso) {
+        auto reader = std::make_shared<ZsoReader>(file);
+        if (!reader->init(static_cast<std::uint64_t>(end))) {
+            std::fprintf(stderr, "[disc] invalid or unsupported ZSO image\n");
+            std::fclose(file);
+            return false;
+        }
+        auto previous = g_file;
+        g_file = file;
+        const bool opened = open(path, reader->size(), [reader](std::uint64_t offset, void* out, std::size_t n) {
+            return reader->read(offset, out, n);
+        });
+        if (previous) std::fclose(previous);
+        return opened;
+    }
     // A second image (a disc swap) replaces the first: its file is closed once the reader no longer uses it, so it is neither
     // leaked nor kept locked.
     std::FILE *previous = g_file;
@@ -156,7 +176,7 @@ bool open(const std::string &name, std::uint64_t size, Reader reader, Probe prob
     g_index1.clear();
     g_indexed = false;
     index_layer(16, 0);
-    std::uint8_t pvd[kSector];
+    std::uint8_t pvd[kSector]{};
     read(16, 1, pvd);
     const std::uint32_t layer0 = u32(pvd + 80);
     for (std::uint32_t s = layer0; s < layer0 + 64 && static_cast<std::uint64_t>(s) * kSector < g_size; ++s) {
