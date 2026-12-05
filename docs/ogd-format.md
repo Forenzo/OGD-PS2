@@ -55,3 +55,7 @@ OGD aims to support installation-free, offline playback from physical media on c
 
 Normal playback should not require administrator privileges or system-wide installation, provided the host already permits execution and meets the runtime requirements. OGD is not intended to bypass application allowlists, removable-media restrictions, workplace policies or other security controls. Use only on computers where you have permission to run the software. Windows OGD packaging and AutoPlay remain planned; the current prototype exports Linux x86-64 images only.
 
+
+## ZSO compression (experimental)
+
+The `feature/ogd-zso` branch adds optional ZSO (ZISO v1, 2048-byte sectors, LZ4 blocks) inside ordinary ISO 9660 OGD media. Build the runner from this branch first; on the creator host install maxcso, then append `--compression zso --zso-runner` to the OGD build command. `--compression none` remains the default. The `compression` manifest field records the selected codec; absent means uncompressed. The native disc reader detects ZISO by its magic and reads individual sectors on demand without extracting the original ISO. Only the creation host needs maxcso. The reader is currently a bounded original LZ4 block decoder, not a bundled external library. A standalone synthetic test is in `tests/ogd_zso.cpp`. Full runtime builds, interoperability with maxcso output, physical DVD performance and iMac playback remain unverified. The iMac target is still blocked until its renderer is implemented.
