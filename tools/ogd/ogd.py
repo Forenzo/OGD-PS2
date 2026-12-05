@@ -91,10 +91,27 @@ def build(args):
         shutil.copyfile(runner, root / "bin/ps2run")
         (root / "bin/ps2run").chmod(0o755)
         # Keep the original ISO intact; do not extract or alter game sectors.
-        shutil.copyfile(disc, root / "data/disc.iso")
+        disc_name = "disc.iso"
+        if args.compression == "zso":
+            if not args.zso_runner:
+                raise ValueError("Confirm the runner was built with ZSO support using --zso-runner")
+            if not shutil.which("maxcso"):
+                raise ValueError("Install maxcso to create ZSO images")
+            if not disc.stat().st_size or disc.stat().st_size % 2048:
+                raise ValueError("ZSO requires a nonempty 2048-byte-sector ISO")
+            disc_name = "disc.zso"
+            subprocess.run(["maxcso", "--format=zso", "--block=2048",
+                            "-o", str(root / "data" / disc_name), str(disc)], check=True)
+            with (root / "data" / disc_name).open("rb") as f:
+                import struct
+                magic, header, size, block, version, align = struct.unpack("<4sIQIBB2x", f.read(24))
+            if (magic, header, size, block, version) != (b"ZISO", 24, disc.stat().st_size, 2048, 1) or align > 8:
+                raise ValueError("Compressor returned an unsupported ZSO header")
+        else:
+            shutil.copyfile(disc, root / "data" / disc_name)
         manifest = {"format": "OGD", "version": "0.1", "id": gid,
                     "title": args.title, "adapter": "ps2-native-recomp",
-                    "disc": "data/disc.iso", "pc_type": target, "launcher": "Play",
+                    "disc": "data/" + disc_name, "compression": args.compression, "pc_type": target, "launcher": "Play",
                     "builds": [{"os": "linux", "architecture": "x86_64",
                                 "entrypoint": "bin/ps2run", "args": []}]}
         (root / "game.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
@@ -159,6 +176,8 @@ def main():
     b.add_argument("--disc", type=Path, required=True)
     b.add_argument("--output", type=Path, required=True)
     b.add_argument("--allow-large", action="store_true")
+    b.add_argument("--compression", choices=("none", "zso"), default="none")
+    b.add_argument("--zso-runner", action="store_true", help="confirm runner was built from the ZSO-enabled source")
     target = b.add_mutually_exclusive_group()
     target.add_argument("--pc-type", choices=tuple(PC_TYPES))
     target.add_argument("--choose-pc", action="store_true", help="show interactive PC type menu")
