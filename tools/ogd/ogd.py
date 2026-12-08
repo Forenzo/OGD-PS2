@@ -79,9 +79,12 @@ def build(args):
         raise ValueError("Runner and disc must be files")
     with runner.open("rb") as f:
         hdr = f.read(20)
-    if (len(hdr) != 20 or hdr[:6] != b"\x7fELF\x02\x01"
-            or int.from_bytes(hdr[18:20], "little") != 62):
-        raise ValueError("Runner must be a Linux x86-64 ELF executable")
+    if len(hdr) == 20 and hdr[:6] == b"\x7fELF\x02\x01" and int.from_bytes(hdr[18:20], "little") == 62:
+        target_os, arch = "linux", "x86_64"
+    elif len(hdr) == 20 and hdr[:4] == b"\xcf\xfa\xed\xfe" and int.from_bytes(hdr[4:8], "little") == 0x0100000c and int.from_bytes(hdr[12:16], "little") == 2:
+        target_os, arch = "macos", "arm64"
+    else:
+        raise ValueError("Expected Linux x86-64 ELF or Apple Silicon Mach-O executable")
     if not shutil.which("xorriso"):
         raise ValueError("Install xorriso first")
     with tempfile.TemporaryDirectory(prefix="ogd-") as temp:
@@ -112,7 +115,7 @@ def build(args):
         manifest = {"format": "OGD", "version": "0.1", "id": gid,
                     "title": args.title, "adapter": "ps2-native-recomp",
                     "disc": "data/" + disc_name, "compression": args.compression, "pc_type": target, "launcher": "Play",
-                    "builds": [{"os": "linux", "architecture": "x86_64",
+                    "builds": [{"os": target_os, "architecture": arch,
                                 "entrypoint": "bin/ps2run", "args": []}]}
         (root / "game.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         repo = Path(__file__).resolve().parents[2]
@@ -142,14 +145,16 @@ def build(args):
 def play(args):
     root = args.root.resolve(strict=True)
     manifest = read_manifest(root)
-    if platform.system() != "Linux" or platform.machine() != "x86_64":
-        raise ValueError("This prototype supports Linux x86-64 only")
+    host_os = {"Linux": "linux", "Darwin": "macos"}.get(platform.system())
+    host_arch = platform.machine()
+    if (host_os, host_arch) not in (("linux", "x86_64"), ("macos", "arm64")):
+        raise ValueError("This prototype supports Linux x86-64 and macOS arm64")
     if manifest.get("adapter") != "ps2-native-recomp":
         raise ValueError("Unsupported game adapter")
-    candidates = [b for b in manifest["builds"] if b["os"] == "linux"
-                  and b["architecture"] == "x86_64"]
+    candidates = [b for b in manifest["builds"] if b["os"] == host_os
+                  and b["architecture"] == host_arch]
     if len(candidates) != 1 or candidates[0].get("args") != []:
-        raise ValueError("Expected one PS2 Linux build with no extra arguments")
+        raise ValueError("Expected one compatible PS2 build with no extra arguments")
     runner = inside(root, candidates[0]["entrypoint"])
     disc = inside(root, manifest["disc"])
     if not os.access(runner, os.X_OK):
@@ -158,7 +163,8 @@ def play(args):
         print("Game:", repr(manifest["title"]))
         if input("Run executable from this trusted disc? [y/N] ").strip().lower() != "y":
             return
-    state_base = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share")
+    state_base = (Path.home() / "Library/Application Support" if host_os == "macos"
+                  else Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local/share"))
     state = state_base / "ogd" / game_id(manifest["id"])
     state.mkdir(parents=True, exist_ok=True)
     subprocess.run([str(runner), "--disc", str(disc), "--window",
