@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Zlib
-"""OGD 0.1 PS2 adapter: package an existing Linux build, inspect, or play."""
+"""OGD 0.1 PS2 adapter: package existing native builds, inspect, or play."""
 import argparse
 import json
 import os
@@ -63,6 +63,17 @@ def read_manifest(root):
     return manifest
 
 
+def runner_target(runner):
+    with runner.open("rb") as f:
+        hdr = f.read(20)
+    if len(hdr) == 20 and hdr[:6] == b"\x7fELF\x02\x01" and int.from_bytes(hdr[18:20], "little") == 62:
+        return "linux", "x86_64"
+    elif len(hdr) == 20 and hdr[:4] == b"\xcf\xfa\xed\xfe" and int.from_bytes(hdr[4:8], "little") == 0x0100000c and int.from_bytes(hdr[12:16], "little") == 2:
+        return "macos", "arm64"
+    else:
+        raise ValueError("Expected Linux x86-64 ELF or Apple Silicon Mach-O executable")
+
+
 def build(args):
     target = args.pc_type or (select_pc() if args.choose_pc else 'default')
     if PC_TYPES[target]['status'] != 'upstream':
@@ -73,31 +84,38 @@ def build(args):
     output = args.output.resolve()
     if output.suffix.lower() != ".ogd" or output.exists():
         raise ValueError("Output must be a new .ogd file")
-    runner = args.runner.resolve(strict=True)
     disc = args.disc.resolve(strict=True)
-    if not runner.is_file() or not disc.is_file():
-        raise ValueError("Runner and disc must be files")
-    with runner.open("rb") as f:
-        hdr = f.read(20)
-    if len(hdr) == 20 and hdr[:6] == b"\x7fELF\x02\x01" and int.from_bytes(hdr[18:20], "little") == 62:
-        target_os, arch = "linux", "x86_64"
-    elif len(hdr) == 20 and hdr[:4] == b"\xcf\xfa\xed\xfe" and int.from_bytes(hdr[4:8], "little") == 0x0100000c and int.from_bytes(hdr[12:16], "little") == 2:
-        target_os, arch = "macos", "arm64"
-    else:
-        raise ValueError("Expected Linux x86-64 ELF or Apple Silicon Mach-O executable")
+    if not disc.is_file():
+        raise ValueError("Disc must be a file")
+    runners = {}
+    for path in args.runner:
+        runner = path.resolve(strict=True)
+        if not runner.is_file():
+            raise ValueError("Runner must be a file")
+        key = runner_target(runner)
+        if key in runners:
+            raise ValueError(f"Duplicate runner target: {key}")
+        runners[key] = runner
     if not shutil.which("xorriso"):
         raise ValueError("Install xorriso first")
     with tempfile.TemporaryDirectory(prefix="ogd-") as temp:
         root = Path(temp)
         (root / "bin").mkdir()
         (root / "data").mkdir()
-        shutil.copyfile(runner, root / "bin/ps2run")
-        (root / "bin/ps2run").chmod(0o755)
+        builds = []
+        for (target_os, arch), runner in sorted(runners.items()):
+            entry = Path("bin") / f"{target_os}-{arch}" / "ps2run"
+            dest = root / entry
+            dest.parent.mkdir()
+            shutil.copyfile(runner, dest)
+            dest.chmod(0o755)
+            builds.append({"os": target_os, "architecture": arch,
+                           "entrypoint": entry.as_posix(), "args": []})
         # Keep the original ISO intact; do not extract or alter game sectors.
         disc_name = "disc.iso"
         if args.compression == "zso":
             if not args.zso_runner:
-                raise ValueError("Confirm the runner was built with ZSO support using --zso-runner")
+                raise ValueError("Confirm all runners were built with ZSO support using --zso-runner")
             if not shutil.which("maxcso"):
                 raise ValueError("Install maxcso to create ZSO images")
             if not disc.stat().st_size or disc.stat().st_size % 2048:
@@ -115,8 +133,7 @@ def build(args):
         manifest = {"format": "OGD", "version": "0.1", "id": gid,
                     "title": args.title, "adapter": "ps2-native-recomp",
                     "disc": "data/" + disc_name, "compression": args.compression, "pc_type": target, "launcher": "Play",
-                    "builds": [{"os": target_os, "architecture": arch,
-                                "entrypoint": "bin/ps2run", "args": []}]}
+                    "builds": builds}
         (root / "game.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
         repo = Path(__file__).resolve().parents[2]
         # Bundle the same player implementation so no OGD installation is needed.
@@ -178,12 +195,13 @@ def main():
     b = sub.add_parser("build")
     b.add_argument("--id", required=True)
     b.add_argument("--title", required=True)
-    b.add_argument("--runner", type=Path, required=True)
+    b.add_argument("--runner", type=Path, required=True, action="append",
+                   help="native game runner; repeat for each OS/architecture")
     b.add_argument("--disc", type=Path, required=True)
     b.add_argument("--output", type=Path, required=True)
     b.add_argument("--allow-large", action="store_true")
     b.add_argument("--compression", choices=("none", "zso"), default="none")
-    b.add_argument("--zso-runner", action="store_true", help="confirm runner was built from the ZSO-enabled source")
+    b.add_argument("--zso-runner", action="store_true", help="confirm all runners were built from the ZSO-enabled source")
     target = b.add_mutually_exclusive_group()
     target.add_argument("--pc-type", choices=tuple(PC_TYPES))
     target.add_argument("--choose-pc", action="store_true", help="show interactive PC type menu")
